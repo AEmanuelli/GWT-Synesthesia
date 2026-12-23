@@ -10,6 +10,8 @@ trois graines chacun, et leurs contrôles (couleur dans les attributs).
   tableaux couvrent aussi les réglages exploratoires).
 - [S2 — Robustesse](S2_robustesse.md) (autre extraction de la couleur, directions et amplitudes du
   résidu, comparaisons multiples, sous-ensembles d'images de la régression).
+- [S3 — Images nouvelles](S3_images_nouvelles.md) (tests A, B et C, seuils fixés d'avance ; test causal des écarts
+  continus refait sur des géométries nouvelles ; continuité de la teinte).
 
 ## Contrôle de mesure
 
@@ -195,8 +197,8 @@ comparaison entre panneaux compte.
 
 ## Autres réglages explorés
 
-Trois autres réglages ont été entraînés de la même façon (trois graines chacun). Ils ne changent pas les
-conclusions et ne sont pas présentés dans l'article :
+Trois autres réglages ont été entraînés de la même façon (trois graines chacun). Ils fixent la portée des
+conclusions : deux sur trois restent gris avec un résidu de forme, ce que dit le § 3.1 de l'article.
 
 | | Traduction renforcée (×10) | Alignement contrastif renforcé (0,1 → 1) | Attributs continus pondérés ×5 |
 |---|---|---|---|

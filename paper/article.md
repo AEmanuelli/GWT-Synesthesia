@@ -1,28 +1,26 @@
-# Un code couleur caché dans les attributs : le mécanisme d'une synesthésie artificielle dans un Global Workspace
+# Un code couleur caché dans les attributs d'un Global Workspace
 
-*Brouillon d'article — branche `publication`. Figures : `paper/figures/` ; supplément :
+*Brouillon d'article — corrections proposées à partir de la branche `publication` (250bd50). Figures : `paper/figures/` ; supplément :
 [`paper/supplementaire/`](supplementaire/README.md).*
 
 ## Résumé
 
 Un Global Workspace (GW) bimodal apprend à relier des images de formes simples et un vecteur
-d'attributs (forme, taille, position, orientation). Quand la couleur est absente des attributs, le
-modèle doit l'inventer pour traduire des attributs en image ; il produit alors des associations forme →
-couleur propres à chaque modèle, analogues à une synesthésie [1]. Nous montrons que ces couleurs ne sont
-pas inventées : **le décodeur d'attributs cache la couleur de l'image dans ses sorties**, par deux
-canaux. Le premier est une infime masse de probabilité attribuée aux formes absentes (0,01 à 1 %), qui
-forme un code indépendant de la géométrie. Le second est fait de petits écarts des attributs continus,
-qui ne se lisent qu'avec la géométrie de l'image et ne distinguent guère que deux teintes opposées. **Le GW lit ces codes** : traduire des attributs
-exacts donne un gris ; réinjecter les attributs décodés redonne exactement la couleur restituée par le
-cycle complet ; greffer le seul résidu de forme d'une image sur la géométrie d'une autre transmet la
-teinte du donneur. Dans un modèle, le résidu seul est un code couleur complet : il couvre tout le cercle
-des teintes, ne dépend presque pas de la géométrie et permet d'**écrire** une teinte choisie sur des
-formes jamais vues (94 % de réussite pour les œufs). Une formule simple décrit ce code : chaque forme absente agit comme une
-primaire de couleur dont l'effet croît comme le logarithme de sa probabilité (loi de Weber–Fechner), et
-les deux primaires s'additionnent. La synesthésie artificielle est la lecture de ce canal à partir d'un
-petit résidu fixe. Renforcer la cohérence de cycle amplifie le phénomène et déplace
-le code vers le résidu de forme, ce qui le rapproche de la stéganographie des modèles à cohérence de
-cycle [4].
+d'attributs (forme, taille, position, orientation). Quand la couleur est absente des attributs, une
+traduction des attributs en image devrait ne rien en savoir. Des travaux antérieurs [1] y ont pourtant
+trouvé des associations forme → couleur propres à chaque modèle, comparées à une synesthésie. Nous montrons
+d'où vient cette couleur : **le décodeur d'attributs cache la couleur de l'image dans ses sorties, et le GW
+la relit**. Traduire des attributs exacts donne un gris ; réinjecter les attributs décodés restitue la
+teinte (R̄ de 0,70 à 0,99 dans 6 modèles, 0,73 à 0,99 sur 19 200 images nouvelles). Le code emprunte deux
+canaux : une masse de probabilité infime attribuée aux formes absentes, et de petits écarts des attributs
+continus, qui ne se lisent qu'avec la géométrie de l'image et ne distinguent guère que deux teintes
+opposées. Aucun des deux ne domine partout. Le résidu de forme, greffé sur une autre
+image, transmet autant de teinte que sur la sienne ; dans un modèle sur six, il forme à lui seul un code
+complet, qui permet d'écrire une teinte choisie et que décrit une formule à deux primaires et réponse
+logarithmique. Appris sur le seul chemin image → attributs, ce code prédit la couleur des associations
+forme → couleur à 6° près (médiane de 10 associations) : elles sont la lecture d'un résidu fixe à travers
+lui. Les modèles dont la cohérence de cycle est dix fois plus forte transmettent mieux la teinte, mais trois
+modèles par réglage ne suffisent pas à l'établir.
 
 ## 1. Introduction
 
@@ -34,18 +32,18 @@ spécifie, et le cycle complet devrait la perdre. Des travaux antérieurs [1] on
 produite en traduction dépend de la forme au sein d'un modèle et change d'un modèle à l'autre, par
 analogie avec la synesthésie humaine.
 
-Nous identifions le mécanisme de ce phénomène :
+Nous cherchons par où passe cette couleur :
 
 1. Sans perturbation, la traduction est grise ; une infime masse de probabilité sur les formes absentes
-   suffit à la colorer (§ 3.1).
+   suffit à la colorer dans la plupart des modèles (§ 3.1).
 2. Le décodeur d'attributs cache la couleur de l'image dans ses sorties (§ 3.2).
 3. Le GW lit ce code, par deux canaux : le résidu de forme, transportable d'une image à l'autre, et les
    écarts des attributs continus, liés à la géométrie et limités à peu près à un axe de teintes (§ 3.3).
-4. Le canal de forme se cartographie et s'écrit : une teinte choisie s'obtient en dosant le résidu
-   (§ 3.4).
-5. Une formule explique le code : deux primaires à réponse logarithmique, additionnées ; elle
-   fournit une palette canonique de chaque modèle (§ 3.5).
-6. Renforcer la cohérence de cycle amplifie le canal caché (§ 3.6).
+4. Étude de cas : dans un modèle, le canal de forme est un code complet, où l'on écrit une teinte choisie en
+   dosant le résidu (§ 3.4).
+5. Une formule décrit la réponse au résidu : deux primaires à réponse logarithmique, additionnées (§ 3.5).
+6. Les modèles à cohérence de cycle renforcée transmettent mieux la couleur (§ 3.6).
+7. Le code du décodeur prédit la couleur des associations forme → couleur (§ 3.7).
 
 ## 2. Méthodes
 
@@ -58,6 +56,12 @@ chacun, sans couleur dans les attributs :
 - **Emphase Cycle-Complet** : cohérence de cycle ×10.
 
 Contrôles : un modèle par réglage entraîné avec la couleur dans les attributs (« Modèle Complet »).
+
+Durée prévue : 300 000 pas. Référence graine 1 s'est arrêtée à 206 550 pas ; les cinq autres modèles vont de
+295 245 à 299 862. Les contrôles ont été arrêtés plus tôt (211 896 et 149 931 pas).
+
+Trois autres réglages (traduction ×10, contrastive ×10, attributs continus ×5 ; trois graines chacun) servent
+à fixer la portée des résultats ; détails en supplément.
 
 **Données.** Simple Shapes [2] ; évaluation sur 153 600 images de 32 × 32 pixels : 3 formes × 25 teintes
 (saturation 0,91 et luminosité 0,71 fixes) × 8 tailles × 16 orientations × 16 positions.
@@ -85,6 +89,13 @@ R̄ = |moyenne de exp(i(h_sortie − h_source))| (1 : transmise ; 0 : sans rappo
 - *Carte et écriture* : grille de 20 masses (0,01 à 3 %) × 41 répartitions sur 24 géométries ; pour chaque
   teinte cible, (m, w) choisi sur la moitié des géométries et testé sur l'autre moitié.
 
+**Tests sur des images nouvelles.** Trois tests, avec leurs seuils, ont été écrits avant tout calcul
+([protocole](protocole_tests.md)) sur 19 200 images dessinées par le générateur du jeu, à des géométries et
+des teintes tirées au hasard : (A) relecture, réinjection et greffe ; (B) prédiction de la couleur des
+associations à partir du seul code du décodeur ; (C) comparaison des deux canaux aux amplitudes que le
+décodeur produit. Le test C n'était pas aveugle : les mesures antérieures laissaient attendre un échec chez
+Référence. Résultats complets : [supplément S3](supplementaire/S3_images_nouvelles.md).
+
 **Statistiques.** Unités explicites (exemple, image, modèle) ; intervalles de confiance à 95 % par
 bootstrap ou de Wilson ; tests appariés de Wilcoxon ; correction de Holm.
 
@@ -99,11 +110,22 @@ contrôles (figure S1).
 Retirer 0,7 à 0,8 % de masse à la forme cible change tout (figure 2) : la saturation passe à 0,71–0,81
 chez Référence graines 1 et 2 et à 0,59–0,85 chez Emphase Cycle-Complet (39 à 48 exemples colorés sur
 48 ; Wilcoxon apparié, p < 10⁻⁴ après correction de Holm), avec une relation dose-réponse croissante
-(ρ de Spearman médian par exemple ≥ 0,93). Chez Référence, 0,07 à 0,15 % suffit déjà. La même
-perturbation appliquée aux attributs continus déplace la couleur 84 à 166 fois moins (sauf Référence
-graine 0). La saturation des contrôles ne bouge pas. La forme reste reconnue (95 à 100 %, sauf Emphase
+(ρ de Spearman médian par exemple ≥ 0,93). Chez Référence, 0,07 à 0,15 % suffit déjà. La saturation des contrôles ne bouge pas. La forme reste reconnue (95 à 100 %, sauf Emphase
 Cycle-Complet graine 1 : 72 %). Une instance, Référence graine 0, ne répond que pour les losanges.
 Statistiques : supplément S1.
+
+**Le résidu de forme n'est pas pour autant le canal spécifique de la couleur.** Pour une perturbation
+aléatoire minuscule (ε = 0,001) et de même amplitude, les attributs continus déplacent la couleur 84 à 166
+fois moins (sauf Référence graine 0). Ce rapport ne vaut qu'à cette échelle : le décodeur produit des écarts
+continus bien plus grands. Aux amplitudes naturelles (test C), l'effet d'un résidu de forme greffé vaut 0,24,
+0,95 et 0,93 fois celui des écarts continus greffés chez Référence, et 3,71, 1,82 et 1,56 fois chez Emphase
+Cycle-Complet. Le seuil fixé pour parler de canal spécifique, 5 fois, n'est atteint par aucun modèle. Déplacer
+la couleur n'est d'ailleurs pas transmettre une teinte ; le § 3.3 sépare les deux.
+
+**Portée.** La réponse au résidu n'est pas générale. Les 6 modèles sans couleur des réglages traduction ×10 et
+contrastive ×10 restent gris avec un résidu de 1 % (saturation médiane 0,04 et 0,05) ; ceux du réglage
+attributs continus ×5 se colorent (0,62). Neuf modèles sans couleur sur 15 répondent donc au résidu, dont
+Référence graine 0 pour les seuls losanges.
 
 ![Figure 1](figures/fig1_associations_galerie.png)
 
@@ -115,7 +137,7 @@ traductions de la forme ; pourcentage : part des traductions à ±30° de la tei
 directions de résidu sur 6 et trois amplitudes. Pour chaque forme, les associations les plus nettes parmi
 les 6 modèles (au plus 5 ; seules celles de constance ≥ 60 % sont retenues).
 
-**Les associations ne dépendent ni de l'orientation ni de la taille.** Pour chaque modèle et chaque
+**Les associations les plus nettes ne dépendent ni de l'orientation ni de la taille.** Pour chaque modèle et chaque
 forme colorée, nous avons retrouvé la géométrie de chacune des 51 200 traductions de la forme (figure 1b ;
 constance : part des traductions colorées, S ≥ 0,3, à ±30° de la teinte dominante). Dans les associations
 les plus nettes, la teinte dominante est la même pour les 16 orientations et les 8 tailles, et pour 94 à
@@ -123,17 +145,19 @@ les plus nettes, la teinte dominante est la même pour les 16 orientations et le
 chaque orientation), œufs et triangles jaunes de Référence graine 1 (88 et 86 %), losanges violets de
 Référence graine 2 (72 %). La position est le facteur qui affaiblit le plus la constance (jusqu'à 9 % pour
 certaines positions des œufs de Référence graine 1). Les associations faibles (constance < 50 %,
-Emphase Cycle-Complet graines 1 et 2) changent au contraire de teinte avec l'orientation.
+Emphase Cycle-Complet graines 1 et 2) changent au contraire de teinte avec l'orientation. Et aucune
+association d'Emphase Cycle-Complet ne garde sa couleur pour au moins 4 directions de résidu sur 6 (supplément
+S2).
 
-**Pas d'association universelle.** D'un modèle à l'autre, une forme ne prend pas la même couleur : les
+**Aucune association universelle détectée.** D'un modèle à l'autre, une forme ne prend pas la même couleur : les
 losanges ne sont colorés que dans 2 des 6 modèles (vert, violet). Les œufs et les triangles, colorés dans
 5 des 6 modèles, prennent des teintes allant de l'orange au cyan (26° à 181°), jamais de bleu, de violet
-ou de magenta, mais cette concentration n'est pas significative avec si peu de modèles (test de Rayleigh,
-p = 0,13 et 0,27 ; figure S15).
+ou de magenta, mais cette concentration n'est pas significative (test de Rayleigh, p = 0,13 et 0,27 ;
+figure S15). Avec 5 modèles colorés par forme, le test ne prouve pas non plus l'absence de tendance commune.
 
 ![Figure 1b](figures/fig1b_associations_par_geometrie.png)
 
-**Figure 1b — La couleur d'une forme ne dépend pas de sa géométrie.** Une ligne par forme colorée de
+**Figure 1b — Couleur de chaque association selon la géométrie : stable pour les plus nettes, variable pour les faibles.** Une ligne par forme colorée de
 chacun des 6 modèles (traduction avec un résidu fixe de 1 %) ; chaque case : couleur médiane des
 traductions colorées pour une orientation (16), une taille (8) ou une position (16) ; pourcentage :
 constance sur toutes les géométries.
@@ -143,7 +167,8 @@ constance sur toutes les géométries.
 **Figure 2 — Effet dose-réponse de la masse résiduelle.** Gauche : saturation médiane des traductions
 selon l'amplitude ε de la perturbation du vecteur de forme (masse retirée : 0,71 ε à 0,82 ε ; premier
 point : sans perturbation) ; une courbe par instance ; tirets gris : contrôles ; la courbe basse de
-Référence est la graine 0. Centre : même perturbation sur les attributs continus (témoin de spécificité).
+Référence est la graine 0. Centre : même perturbation aléatoire, à amplitude égale, sur les attributs continus ; aux amplitudes
+naturelles, les deux canaux ont des effets comparables (§ 3.1).
 Droite : forme reconnue après ré-encodage de l'image traduite (traits pleins : directions qui restent dans
 le simplexe ; pointillés : hors du simplexe).
 
@@ -160,7 +185,9 @@ perceptron ; R² en validation croisée ; couleurs mélangées : R² ≤ 0).
 | Contrôles | ≤ 0,02 | ≤ 0,13 | ≤ 0,15 | 1,00 | – |
 
 La couleur se relit dans des sorties qui n'en contiennent pas ; les contrôles, qui la reçoivent par un
-attribut dédié, n'en cachent pas. Le latent du GW contient la couleur ; c'est le décodeur d'attributs
+attribut dédié, n'en cachent pas. Sur des images nouvelles (test A), R² = 0,73 à 0,98 dans les 6 modèles
+et au plus 0,03 chez les contrôles. Avec les couleurs de l'entraînement, souvent sombres ou ternes, la relecture
+baisse (0,54 à 0,70 chez Référence, 0,77 à 0,90 chez Emphase Cycle-Complet ; mesure sans seuil). Le latent du GW contient la couleur ; c'est le décodeur d'attributs
 qui la laisse fuir. Ce qui se relit prédit ce que le cycle complet restitue (ρ de Spearman 0,99 sur
 15 modèles, dont ceux de trois réglages exploratoires ; supplément). Les résidus en jeu sont ceux du
 § 3.1 : sur de vraies images, la masse résiduelle produite par le décodeur a pour médiane 0 à 0,02 % chez
@@ -188,11 +215,13 @@ et mesurons la transmission R̄ de la teinte de l'image source (figure 4 ; 4 800
 Pour les greffes, la source est l'image donneuse ; la teinte du receveur n'est pas transmise (R̄ ≤ 0,04).
 
 - **Le GW lit le code.** Des attributs exacts donnent un gris ; les attributs décodés redonnent la
-  couleur, exactement au niveau du cycle complet de l'évaluation standard (ρ de Spearman 1,00 sur les 6
-  instances, écart médian 0,002).
-- **Le résidu de forme est un code transportable.** Greffé sur la géométrie d'une autre image, il
-  transmet la teinte du donneur aussi bien que sur sa propre image (écart ≤ 0,06). Chez Emphase
-  Cycle-Complet graine 0, il porte à lui seul presque toute la couleur (R̄ = 0,87 ; greffé : 0,82).
+  couleur. C'est le cycle complet refait en deux étapes ; l'accord avec l'évaluation standard (écart médian
+  0,002) vérifie donc le calcul et n'apporte pas de preuve de plus. Sur des images nouvelles : R̄ de 0,73 à
+  0,99, contre 0,02 au plus avec des attributs exacts.
+- **Le résidu de forme est transportable, mais rarement riche.** Greffé sur la géométrie d'une autre image, il
+  transmet la teinte du donneur presque autant que sur sa propre image (écart ≤ 0,06 ; ≤ 0,07 sur des images
+  nouvelles). Chez Emphase Cycle-Complet graine 0, il porte à lui seul presque toute la couleur (R̄ = 0,87 ;
+  greffé : 0,82) ; dans les cinq autres modèles, il en porte peu (greffé : 0,10 à 0,31).
 - **Les écarts des attributs continus sont un code lié à la géométrie.** Sur leur propre image, ils
   transmettent la couleur, surtout chez Référence (0,51 à 0,61) ; greffés sur une autre géométrie, plus
   rien (≤ 0,03).
@@ -245,6 +274,27 @@ de même taille suffirait-elle à colorer la traduction ? Non :
   (hasard : 33 %). « Écrire » une teinte non vue par ce canal revient donc surtout à choisir le bon côté du
   cercle, pas une teinte précise.
 
+*Images nouvelles.* Refait avec les mêmes critères sur 96 géométries tirées au hasard, le test donne les mêmes
+verdicts de suffisance et de nécessité dans les 6 modèles ; T de κ seul et des cycles complets, avec ou sans κ, à
+0,05 près (supplément S3).
+
+**Déplacer la couleur n'est pas la transmettre.** Le test C (§ 3.1) comparait des déplacements. Sur ces mêmes
+images (analyse exploratoire), un écart aléatoire de même norme déplace la couleur aux trois quarts de κ chez
+Référence (53 à 56 unités RGB contre 73 à 75) sans rien transmettre (T ≤ 0,01). Chez Emphase Cycle-Complet, le biais
+b, qui ne contient aucune teinte, produit à lui seul presque tout le déplacement (40, 47 et 116, contre 46, 47 et 117
+avec κ). L'échec du test C dit donc que la forme n'est pas le seul canal auquel la traduction est sensible ; il ne
+mesure pas la part de couleur portée par chacun.
+
+**Quelle part pour chaque canal ?** Pour la mesurer, on retire du cycle complet la seule partie colorée d'un canal
+(T, images nouvelles) :
+
+| | cycle complet | sans la couleur du résidu de forme | sans la couleur des écarts continus (κ) |
+|---|---|---|---|
+| Référence, graines 0 / 1 / 2 | 0,71 / 0,83 / 0,87 | 0,62 / 0,64 / 0,60 | 0,13 / 0,42 / 0,45 |
+| Emphase Cycle-Complet, graines 0 / 1 / 2 | 0,99 / 0,98 / 0,99 | 0,33 / 0,71 / 0,64 | 0,99 / 0,77 / 0,80 |
+
+Référence dépend surtout des écarts continus, Emphase Cycle-Complet davantage du résidu de forme.
+
 ![Figure 4c](figures/fig4c_canal_continu.png)
 
 **Figure 4c — Le GW lit la partie des écarts continus qui dépend de la teinte.** Transmission T de la teinte
@@ -253,7 +303,7 @@ p moyen : les mêmes, moyennées sur les teintes ; c : attributs continus exacts
 qui dépend de la teinte. Haut : forme exacte ; bas : cycle complet. Bleu : interventions ; gris : témoins ;
 barres : IC à 95 %. Cinq réglages : figure S16.
 
-### 3.4 Carte et écriture du canal de forme
+### 3.4 Carte et écriture du canal de forme : un modèle sur six
 
 Nous avons traduit, pour chaque forme et 8 géométries, une grille de 20 masses résiduelles (0,01 à 3 %)
 × 41 répartitions entre les deux formes absentes (figure 6).
@@ -269,11 +319,12 @@ Chez **Emphase Cycle-Complet graine 0**, le résidu seul est un code couleur com
 - il permet d'**écrire** une teinte : en choisissant (m, w) sur 4 géométries, on obtient la teinte voulue
   (±30°, forme colorée et reconnue) sur 4 autres géométries dans 94 % des cas pour les œufs (12 cibles
   sur 12 atteignables), 72 % pour les triangles (9 sur 12) et 48 % pour les losanges (figure 7). Les verts
-  et les cyans sont saturés ; les rouges, les bleus et les magentas restent pâles.
+  et les cyans sont saturés ; les rouges, les bleus et les magentas restent pâles. Pour les œufs, sur les 70
+  façons de partager les 8 géométries, la médiane est de 90 %.
 
 Dans les autres instances, le canal de forme est plus pauvre : 0 à 4 secteurs atteints, une teinte qui
 dépend davantage de la géométrie (17 à 67°) et 0 à 5 teintes cibles atteignables par forme (figures S12
-à S14). La richesse du code de forme est donc propre à chaque instance, comme les associations
+à S14) ; en comptant les 12 teintes demandées, 21 % au plus des essais réussissent. La richesse du code de forme est donc propre à chaque instance, comme les associations
 synesthésiques qu'il produit.
 
 ![Figure 5](figures/fig5_deplacement_chrominance_emphase_cycle_complet.png)
@@ -282,8 +333,9 @@ synesthésiques qu'il produit.
 (Δa, Δb) de la couleur traduite pour 36 directions de perturbation du vecteur de forme (ε = 0,01) ; un
 panneau par forme, une courbe par instance (gris : contrôle) ; trait épais : directions qui restent dans
 le simplexe, de « tout vers une forme absente » à « tout vers l'autre ». Chaque instance a sa propre
-direction (arbitraire) et la couleur parcourt un grand arc quand la répartition change. Référence :
-figure S5.
+direction (arbitraire) et la couleur parcourt un grand arc quand la répartition change. Ce balayage est trop
+grossier pour dire si elle le fait par degrés ; la carte, sept fois plus fine, le montre : entre répartitions
+voisines, la teinte change de 1 à 2° en médiane (95 % des écarts sous 12° ; supplément S3). Référence : figure S5.
 
 ![Figure 6](figures/fig6_carte_du_code.png)
 
@@ -300,7 +352,7 @@ haut : teinte demandée ; dessous : traduction, sur des géométries non utilis�
 avec la masse et la répartition choisies pour cette teinte (moins de 3 % de masse ; « – » : teinte non
 atteignable pour cette forme).
 
-### 3.5 Pourquoi : deux primaires, une réponse logarithmique
+### 3.5 Une description : deux primaires, une réponse logarithmique
 
 **Où naît la non-linéarité.** En suivant la réponse au résidu étage par étage (sortie e de l'encodeur du
 GW, état z = tanh(e) de l'espace de travail, latent du VAE, valeurs avant la sigmoïde de sortie, couleur),
@@ -320,13 +372,17 @@ l'effet croît comme le logarithme de la probabilité qu'on lui donne, et qui s'
 
 Ajustée géométrie par géométrie sur la moitié des quantités, elle prédit l'autre moitié (0,001 % à 5 %)
 avec R² = 0,76 à 0,99 pour les 6 modèles et les 3 formes, contre −0,34 à 0,77 sans compression
-(φ(x) = x ; seule exception, les œufs de Référence graine 0, dont la réponse, minuscule, est linéaire). Chez Emphase Cycle-Complet graine 0, les directions g_j et g_k sont les mêmes pour
-toutes les géométries : ajustée sur 3 géométries, la formule prédit la couleur produite sur 3 autres,
-après passage dans le reste du réseau (erreur de teinte médiane 5 à 16°, R² de la saturation 0,78 à 0,95,
-contre 0,07 à 0,48 sans compression ; figure 9). Chez Référence, ces directions changent avec la
+(φ(x) = x ; seule exception, les œufs de Référence graine 0, dont la réponse, minuscule, est linéaire).
+Le logarithme n'est comparé qu'à une droite : une autre fonction compressive pourrait convenir aussi bien.
+
+Des primaires communes à toutes les géométries ne sont qu'une approximation, et chez Emphase Cycle-Complet
+graine 0 seulement. Ajustée sur 3 géométries, la formule y explique une partie de la sortie de l'encodeur sur 3
+autres (R² de 0,35 à 0,58), assez pour prédire la couleur produite (erreur de teinte médiane 5 à 16°, R² de la
+saturation 0,78 à 0,95, contre 0,07 à 0,48 sans compression ; figure 9). Pour les œufs, la compression
+n'améliore pas la teinte (16° avec, 15° sans). Dans les autres modèles, ces directions changent avec la
 géométrie : la forme de la formule tient, pas des primaires communes.
 
-**Ce qu'elle explique, par analogie avec la vision des couleurs.**
+**Une analogie avec la vision des couleurs.** Elle décrit des régularités, sans impliquer un mécanisme commun.
 
 - *Gain énorme pour des masses infimes, puis compression* : comme la loi de Weber–Fechner, la réponse
   croît comme le logarithme de l'intensité du stimulus.
@@ -365,7 +421,7 @@ géométries.
 Emphase Cycle-Complet graine 0, où la formule reproduit la carte ; bas : Référence graine 1, où les
 primaires dépendent de la géométrie et la formule à primaires communes échoue.
 
-### 3.6 La cohérence de cycle amplifie le canal caché
+### 3.6 Avec une cohérence de cycle renforcée, la couleur passe mieux
 
 | | Référence | Emphase Cycle-Complet |
 |---|---|---|
@@ -377,11 +433,33 @@ primaires dépendent de la géométrie et la formule à primaires communes écho
 | Cycle complet privé de la couleur des écarts continus (T) | 0,13–0,41 | 0,73–0,98 |
 | Dépendance de la teinte à la répartition du résidu (écart médian entre extrêmes) | 18–28° (2 instances sur 3) | 65–156° |
 
-Avec une cohérence de cycle dix fois plus forte, la couleur traverse le cycle complet presque intacte,
-le décodeur produit des résidus des dizaines de fois plus grands, et le code se déplace des attributs
-continus vers le résidu de forme, au point de former, dans une instance, un code couleur complet et
-indépendant de la géométrie. Chez Emphase Cycle-Complet, même le contrôle, qui reçoit pourtant la couleur,
-reste sensible au résidu de forme (supplément S1).
+Les trois modèles à cohérence de cycle dix fois plus forte transmettent la teinte presque intacte, et leur
+décodeur produit des résidus des dizaines de fois plus grands. Les deux groupes ne se recouvrent pas, mais avec
+trois modèles contre trois, le test de permutation bilatéral ne peut pas descendre sous p = 0,10, sa valeur ici.
+L'effet reste donc à confirmer.
+
+**Le code se déplace-t-il vers le résidu de forme ? Les mesures ne concordent pas.** Posé seul sur des attributs
+exacts, ce résidu ne transmet pas mieux la teinte qu'en Référence, sauf dans une instance (0,87, 0,14 et 0,13 contre
+0,09, 0,28 et 0,37 ; p = 0,80). Retiré du cycle complet, il manque davantage (perte de T de 0,66, 0,27 et 0,35 contre
+0,09, 0,19 et 0,27), et κ manque moins (0,01, 0,21 et 0,18 contre 0,58, 0,41 et 0,42). Ces deux écarts vont dans le
+sens d'un déplacement, mais p = 0,10 au mieux là encore. Le code
+complet et indépendant de la géométrie de la graine 0 est un cas sur trois, dont la fréquence est inconnue. Chez
+Emphase Cycle-Complet, même le contrôle, qui reçoit pourtant la couleur, reste sensible au résidu de forme
+(supplément S1).
+
+### 3.7 Le code du décodeur prédit les associations forme → couleur
+
+Si une association est la lecture d'un résidu fixe à travers le code, on doit pouvoir la prédire sans regarder
+une seule traduction. Pour chaque modèle et chaque forme, nous avons appris la relation entre résidu et couleur sur
+le seul chemin image → attributs, puis nous l'avons lue au résidu fixe de 1 % (test B).
+
+Sur 18 couples modèle × forme, 10 ont une couleur assez saturée et constante pour qu'il y ait une teinte à prédire.
+L'erreur médiane est de **6°** (19° au plus), contre 69° quand on échange les modèles (p = 0,003). Hors verdict, le
+réglage attributs continus ×5 va dans le même sens (7 associations, 1 à 30°). Les réglages traduction ×10 et
+contrastive ×10, qui n'utilisent presque pas le résidu de forme, restent gris.
+
+Cette prédiction relie les associations au code. Elle ne montre pas encore qu'elles disparaissent quand le code ne
+peut pas se former ; c'est l'objet d'un entraînement où les probabilités de forme sont durcies en one-hot (§ 5).
 
 ## 4. Discussion
 
@@ -390,39 +468,51 @@ les attributs, un modèle privé d'attribut de couleur a intérêt à cacher la 
 Les modèles de type CycleGAN cachent ainsi de l'information dans des signaux de faible amplitude [4, 5].
 Nous retrouvons ce phénomène dans un GW, sur une sortie symbolique (des probabilités de classes) et sur
 des attributs continus, et nous montrons qu'il est lu : réinjecté, le code restitue la couleur ; greffé,
-il la transporte. La synesthésie artificielle en découle : traduire avec un petit résidu fixe revient à
-lire le canal de forme de ce code, d'où une couleur propre à chaque forme et à chaque modèle.
+il la transporte. Que des probabilités de concepts transportent plus que le concept est aussi connu des modèles
+à goulot conceptuel, où les durcir ne suffit pas toujours [7] ; des défenses existent pour les modèles à cohérence de
+cycle [6].
 
-**Deux canaux de nature différente.** Le résidu de forme est un code indépendant de la géométrie, qu'on
-peut cartographier, transporter et écrire. Les écarts des attributs continus forment un code lié à la
+**Que devient la « synesthésie » ?** Traduire avec un petit résidu fixe revient à lire le canal de forme de ce code,
+d'où une couleur propre à chaque forme et à chaque modèle, prévisible à partir du code (§ 3.7). Le mot reste une
+analogie : une description exacte donne du gris, le résidu fixe est ajouté par l'expérimentateur, et la plupart des
+associations changent avec la direction de ce résidu. Une synesthésie humaine est au contraire automatique et
+stable.
+
+**Deux canaux de nature différente, sans canal dominant.** Le résidu de forme se transporte d'une géométrie à
+l'autre et, dans un modèle, se cartographie et s'écrit. Les écarts des attributs continus forment un code lié à la
 géométrie : ils ne prennent sens qu'avec la position, la taille et l'orientation de l'image, passent
 surtout par l'orientation et ne distinguent guère que deux teintes opposées. Un seul axe ne peut pas porter
 un cercle de teintes, ce qui expliquerait que les deux canaux se complètent : chez Référence, ils se
 partagent le cercle de façon reproductible d'une graine à l'autre ; chez Emphase Cycle-Complet, le résidu de
-forme porte l'essentiel et les écarts continus le reste.
+forme suffit dans une instance, et les deux autres ont besoin des deux canaux.
 
-**Un code perceptif.** Le GW lit ce canal comme un système sensoriel lit une lumière : une réponse
-logarithmique à l'intensité, un mélange de deux primaires pour la teinte, et une teinte qui dérive avec
-l'intensité. La formule en fait une description fermée et vérifiable, et la palette canonique une
-signature reproductible de chaque modèle, indépendante du tirage d'un bruit.
+**Une réponse compressive.** La réponse au résidu ressemble à celle d'un système sensoriel : logarithmique en
+intensité, avec une teinte qui vient du mélange de deux primaires et dérive avec l'intensité. C'est une description
+commode, non la preuve d'un mécanisme commun. La palette canonique caractérise chaque modèle sans dépendre du tirage
+d'un bruit.
 
 **Conséquences.** (i) Un « vide sémantique » n'est pas vide : la couleur passe par les canaux censés
 l'exclure. (ii) Une teinte de gris n'est pas une couleur : les mesures de synesthésie doivent contrôler
 la saturation. (iii) Une association « ce modèle voit les X en Y » ne vaut que pour une direction de
 résidu (figure S8).
 
-**Limites.** Trois instances par réglage ; deux réglages seulement pour la cohérence de cycle ; un seul
-jeu de données, à saturation et luminosité fixes ; un seul code de forme vraiment complet sur six
-instances.
+**Limites.** Trois instances par réglage, donc aucune conclusion statistique sur l'effet du cycle ; pas de modèle
+sans cohérence de cycle ; un seul jeu de données, à saturation et luminosité fixes, et une relecture moins bonne avec
+les couleurs de l'entraînement ; un seul code de forme vraiment complet sur six instances ; six modèles sur quinze
+qui ne répondent pas au résidu de forme ; des images nouvelles, mais aucun modèle nouveau.
 
 ## 5. Suite
 
-- **Amplifier par l'entraînement** : plusieurs poids de cohérence de cycle (×3, ×30) et plus de graines,
-  pour établir une relation dose-réponse et la fréquence des codes de forme complets ; un entraînement qui
-  durcit les probabilités de forme en one-hot devrait supprimer le canal de forme et la synesthésie, mais
-  pas forcément la transmission par les attributs continus.
-- **Capacité des canaux** : bits de couleur transmis par chaque canal (information mutuelle entre teinte
-  d'entrée et teinte restituée).
+Deux tests sont en cours, avec des critères fixés avant l'entraînement ([protocole](protocole_tests.md)), sur 20
+modèles neufs :
+
+- **Effet du cycle** : cinq graines par poids de cohérence de cycle (0, ×1, ×10), à durée égale.
+- **Rôle causal du résidu** : cinq modèles dont les probabilités de forme sont durcies en one-hot dans le cycle. Si les
+  associations sont la lecture du résidu, ils doivent rester gris même quand on leur ajoute ce résidu ; la couleur
+  peut encore passer par les attributs continus.
+
+Resteraient ensuite la fréquence des codes de forme complets, qui demande bien plus de graines, et la capacité de
+chaque canal en bits.
 
 ## Références
 
@@ -434,3 +524,7 @@ instances.
 4. Chu, C., Zhmoginov, A., Sandler, M. (2017). *CycleGAN, a master of steganography.*
 5. Zhu, J.-Y., Park, T., Isola, P., Efros, A. A. (2017). *Unpaired image-to-image translation using
    cycle-consistent adversarial networks.*
+6. Bashkirova, D., Usman, B., Saenko, K. (2019). *Adversarial Self-Defense for Cycle-Consistent GANs.*
+   arXiv:1908.01517.
+7. Mahinpei, A., Clark, J., Lage, I., Doshi-Velez, F., Pan, W. (2021). *Promises and Pitfalls of Black-Box Concept
+   Learning Models.* arXiv:2106.13314.

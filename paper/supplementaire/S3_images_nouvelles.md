@@ -138,3 +138,66 @@ Définitions et seuils : `paper/protocole_tests.md`. Valeurs dans l'ordre Réfé
 | Emphase Cycle-Complet seed0 | 7° (8) | 13° (11) | 10° (21) | 12° (20) |
 | Emphase Cycle-Complet seed1 | – | 17° (1) | 18° (4) | 16° (4) |
 | Emphase Cycle-Complet seed2 | – | 9° (5) | 9° (14) | 16° (16) |
+
+## Test causal des écarts continus, géométries nouvelles
+
+Calcul : `experiments/continuous_code_new_images.py`. 96 géométries tirées au hasard × 25 teintes, 6 modèles de
+l'article. Mêmes conditions, critères et code d'analyse que `continuous_code_intervention.py`, dont les critères
+avaient été fixés avant son premier calcul. Les verdicts de suffisance et de nécessité sont ceux de l'article.
+
+« oui » : différence de T d'au moins 0,1 et IC à 95 % au-dessus de 0.
+
+| Modèle | suffisance | nécessité | écriture | lié à la géométrie |
+|---|---|---|---|---|
+| Référence, graine 0 | oui : 0,60 [0,57 ; 0,64] | oui : 0,58 [0,55 ; 0,61] | oui : 0,60 [0,57 ; 0,63] | oui : 0,57 [0,48 ; 0,67] |
+| Référence, graine 1 | oui : 0,52 [0,48 ; 0,55] | oui : 0,41 [0,38 ; 0,44] | oui : 0,51 [0,47 ; 0,54] | oui : 0,51 [0,42 ; 0,60] |
+| Référence, graine 2 | oui : 0,54 [0,51 ; 0,57] | oui : 0,42 [0,40 ; 0,45] | oui : 0,55 [0,52 ; 0,58] | oui : 0,55 [0,47 ; 0,64] |
+| Emphase Cycle-Complet, graine 0 | oui : 0,17 [0,13 ; 0,21] | non : 0,01 [0,00 ; 0,01] | oui : 0,16 [0,12 ; 0,20] | oui : 0,14 [0,09 ; 0,19] |
+| Emphase Cycle-Complet, graine 1 | non : 0,08 [0,04 ; 0,12] | oui : 0,21 [0,18 ; 0,24] | non : 0,08 [0,04 ; 0,12] | non : 0,04 [0,01 ; 0,08] |
+| Emphase Cycle-Complet, graine 2 | non : 0,08 [0,06 ; 0,11] | oui : 0,18 [0,15 ; 0,21] | non : 0,08 [0,05 ; 0,11] | non : 0,02 [−0,01 ; 0,04] |
+
+T [IC à 95 %] ; part transmise (S ≥ 0,3 et teinte à ±30°) ; S médiane.
+
+| Modèle | cycle complet (p, c + b + κ) | cycle sans κ (p, c + b) | cycle, κ remplacé (p, c + b + r) | cycle, résidu sans couleur (p moyen, c + b + κ) |
+|---|---|---|---|---|
+| Référence, graine 0 | 0,71 [0,69 ; 0,73] ; 40 % ; 0,47 | 0,13 [0,09 ; 0,17] ; 4 % ; 0,07 | 0,13 [0,08 ; 0,17] ; 13 % ; 0,26 | 0,62 [0,61 ; 0,64] ; 32 % ; 0,43 |
+| Référence, graine 1 | 0,83 [0,81 ; 0,85] ; 59 % ; 0,54 | 0,42 [0,39 ; 0,45] ; 12 % ; 0,16 | 0,32 [0,29 ; 0,35] ; 22 % ; 0,37 | 0,64 [0,62 ; 0,65] ; 29 % ; 0,37 |
+| Référence, graine 2 | 0,87 [0,85 ; 0,89] ; 65 % ; 0,54 | 0,45 [0,42 ; 0,48] ; 15 % ; 0,13 | 0,36 [0,33 ; 0,39] ; 25 % ; 0,39 | 0,60 [0,58 ; 0,62] ; 29 % ; 0,37 |
+| Emphase Cycle-Complet, graine 0 | 0,99 [0,99 ; 1,00] ; 99 % ; 0,74 | 0,99 [0,98 ; 0,99] ; 97 % ; 0,69 | 0,98 [0,97 ; 0,98] ; 93 % ; 0,70 | 0,33 [0,28 ; 0,37] ; 1 % ; 0,06 |
+| Emphase Cycle-Complet, graine 1 | 0,98 [0,98 ; 0,99] ; 97 % ; 0,72 | 0,77 [0,74 ; 0,80] ; 47 % ; 0,51 | 0,62 [0,58 ; 0,66] ; 49 % ; 0,63 | 0,71 [0,68 ; 0,74] ; 30 % ; 0,31 |
+| Emphase Cycle-Complet, graine 2 | 0,99 [0,98 ; 0,99] ; 99 % ; 0,74 | 0,80 [0,78 ; 0,84] ; 56 % ; 0,57 | 0,68 [0,65 ; 0,71] ; 59 % ; 0,64 | 0,64 [0,61 ; 0,67] ; 29 % ; 0,30 |
+
+**Déplacement et transmission** (exploratoire, décidé après l'échec du test C, dont il ne change pas le verdict).
+Distance moyenne, dans le plan de chrominance, à la traduction des attributs exacts ; puis T. Forme exacte partout.
+
+| Déplacement ; T | biais b | b + κ | b + aléatoire | b + κ d'autres teintes | b + κ d'une autre géométrie |
+|---|---|---|---|---|---|
+| Référence graine 0 | 14 ; 0,00 | 75 ; 0,62 | 53 ; 0,01 | 75 ; −0,00 | 61 ; 0,05 |
+| Référence graine 1 | 22 ; −0,00 | 73 ; 0,53 | 54 ; 0,01 | 73 ; −0,01 | 62 ; 0,02 |
+| Référence graine 2 | 18 ; −0,00 | 73 ; 0,54 | 56 ; −0,00 | 73 ; 0,00 | 63 ; −0,01 |
+| Emphase Cycle-Complet graine 0 | 40 ; 0,00 | 46 ; 0,17 | 44 ; 0,00 | 46 ; 0,02 | 45 ; 0,03 |
+| Emphase Cycle-Complet graine 1 | 47 ; 0,00 | 47 ; 0,08 | 46 ; −0,00 | 47 ; −0,01 | 45 ; 0,04 |
+| Emphase Cycle-Complet graine 2 | 116 ; 0,00 | 117 ; 0,09 | 114 ; 0,01 | 117 ; −0,00 | 114 ; 0,07 |
+
+## La teinte varie-t-elle par degrés avec la répartition du résidu ?
+
+Calcul : `experiments/hue_continuity.py`, sur la carte du code (masse de 0,7 à 1,3 %, exploratoire). Le balayage de la
+figure 5 donnait des sauts de teinte jusqu'à 74° en médiane entre directions voisines et ne permettait pas de
+conclure. Avec un pas sept fois plus fin, les écarts sont de 0 à 2° en médiane ; un pas de 17,5 %, proche de celui du
+balayage, redonne sur la même carte des écarts allant jusqu'à 96°. La teinte change donc par degrés, avec quelques
+passages rapides (48° au plus).
+
+| Modèle | Pas de répartition | Paires | Écart médian | 95e centile | Maximum |
+|---|---|---|---|---|---|
+| Référence graine 0 | 2,5 % | 557 | 0° | 2° | 3° |
+| Référence graine 0 | 17,5 % | 461 | 2° | 11° | 18° |
+| Référence graine 1 | 2,5 % | 1811 | 0° | 2° | 15° |
+| Référence graine 1 | 17,5 % | 1524 | 1° | 9° | 39° |
+| Référence graine 2 | 2,5 % | 1819 | 0° | 3° | 16° |
+| Référence graine 2 | 17,5 % | 1531 | 2° | 11° | 35° |
+| Emphase Cycle-Complet graine 0 | 2,5 % | 1862 | 2° | 12° | 48° |
+| Emphase Cycle-Complet graine 0 | 17,5 % | 1555 | 15° | 60° | 96° |
+| Emphase Cycle-Complet graine 1 | 2,5 % | 1506 | 2° | 8° | 25° |
+| Emphase Cycle-Complet graine 1 | 17,5 % | 1188 | 14° | 43° | 81° |
+| Emphase Cycle-Complet graine 2 | 2,5 % | 1466 | 1° | 5° | 15° |
+| Emphase Cycle-Complet graine 2 | 17,5 % | 1164 | 6° | 28° | 77° |
