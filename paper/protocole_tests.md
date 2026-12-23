@@ -102,6 +102,8 @@ alors rien transporter, mais un résidu à l'entrée reste tout aussi inhabituel
   déjà publiés. Graines 10 à 14.
 - Durée : 300 000 pas, comme la Référence, sauf si l'essai annonce plus de 20 h ; une durée plus courte serait
   alors écrite ici avant le lancement, la même pour tous.
+- Essai du 23 décembre 2026 sur GPU L4 : 153,7 ms par pas, soit 12,8 h. La durée reste donc de 300 000 pas. Le
+  calcul peut être interrompu et repris ; sur processeur, la reprise redonne exactement le calcul continu.
 - Modèle évalué : celui du dernier pas. Mesures sur le jeu 1, par `experiments/cycle_arms_tests.py`, écrit avant
   l'entraînement.
 

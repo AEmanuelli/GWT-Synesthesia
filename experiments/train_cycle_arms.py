@@ -205,10 +205,34 @@ class Batches:
         return self.order[:, :, k * self.batch:(k + 1) * self.batch]
 
 
-def save(path, obj):
-    tmp = path.with_suffix(".tmp")
-    torch.save(obj, tmp)
-    os.replace(tmp, path)
+def state_files(out):
+    """Deux fichiers d'état écrits à tour de rôle : une coupure pendant l'écriture de l'un laisse l'autre intact.
+    Ils sont réécrits sur place, sans suppression, pour ne pas remplir la corbeille de Drive."""
+    return [out / "etat_0.pt", out / "etat_1.pt"]
+
+
+def load_state(out):
+    """(état lisible le plus avancé, numéro du fichier à écrire ensuite) ; (None, 0) s'il n'y en a pas."""
+    states = {}
+    for k, f in enumerate(state_files(out)):
+        if f.exists():
+            try:
+                states[k] = torch.load(f, map_location="cpu", weights_only=False)
+            except Exception as e:  # fichier tronqué par une coupure
+                print(f"{f.name} illisible, ignoré ({type(e).__name__})")
+    if not states:
+        if any(f.exists() for f in state_files(out)):
+            raise SystemExit("Aucun état lisible : vérifier le dossier --out avant de tout recommencer.")
+        return None, 0
+    k = max(states, key=lambda i: states[i]["step"])
+    return states[k], 1 - k
+
+
+def truncate_log(log, step):
+    """Retire de pertes.csv les lignes écrites après l'état repris (elles seront recalculées)."""
+    if log.exists():
+        lines = [x for x in log.read_text().splitlines(True) if x.endswith("\n") and int(x.split(",")[0]) <= step]
+        log.write_text("".join(lines))
 
 
 def train(args, device):
@@ -223,21 +247,23 @@ def train(args, device):
                                                     div_factor=.38, final_div_factor=5)
     batches = Batches(len(latents), SEEDS, args.batch, device)
     args.out.mkdir(parents=True, exist_ok=True)
-    state_file, first = args.out / "etat.pt", 0
-    if state_file.exists() and not args.time_trial:
-        state = torch.load(state_file, map_location="cpu", weights_only=False)
+    log, first = args.out / "pertes.csv", 0
+    state, slot = (None, 0) if args.time_trial else load_state(args.out)
+    if state is not None:
         if state["max_steps"] != args.max_steps or state["batch"] != args.batch:
-            raise SystemExit("etat.pt vient d'un entraînement d'une autre durée : choisir un autre dossier --out.")
+            raise SystemExit("L'état enregistré vient d'un entraînement d'une autre durée : choisir un autre --out.")
         with torch.no_grad():
             for k, p in params.items():
                 p.copy_(state["params"][k])
         optimizer.load_state_dict(state["optimizer"])
         scheduler.load_state_dict(state["scheduler"])
         first = state["step"]
-        print(f"Reprise au pas {first}")
+        print(f"Reprise au pas {first}", flush=True)
+    if not args.time_trial:
+        truncate_log(log, first)
     trial = (50, 350)  # pas d'échauffement, puis fin de l'essai
     last = trial[1] if args.time_trial else args.max_steps
-    log, t0 = args.out / "pertes.csv", time.time()
+    t0 = time.time()
     for step in range(first, last):
         if args.time_trial and step == trial[0]:
             if device.type == "cuda":
@@ -265,9 +291,11 @@ def train(args, device):
             rate = (time.time() - t0) / (done - first)
             print(f"pas {done}/{last} ; reste {rate * (last - done) / 3600:.1f} h", flush=True)
         if done % args.save_every == 0 or done == last:
-            save(state_file, dict(step=done, max_steps=args.max_steps, batch=args.batch, names=names,
-                                  params={k: p.detach() for k, p in params.items()},
-                                  optimizer=optimizer.state_dict(), scheduler=scheduler.state_dict()))
+            torch.save(dict(step=done, max_steps=args.max_steps, batch=args.batch, names=names,
+                            params={k: p.detach() for k, p in params.items()},
+                            optimizer=optimizer.state_dict(), scheduler=scheduler.state_dict()),
+                       state_files(args.out)[slot])
+            slot = 1 - slot
     if args.time_trial:
         if device.type == "cuda":
             torch.cuda.synchronize()
@@ -277,7 +305,8 @@ def train(args, device):
         if not all(torch.isfinite(v).all() for v in parts.values()):
             raise SystemExit("Perte non finie pendant l'essai.")
         return
-    save(args.out / "modeles.pt", dict(names=names, step=last, params={k: p.detach().cpu() for k, p in params.items()}))
+    torch.save(dict(names=names, step=last, params={k: p.detach().cpu() for k, p in params.items()}),
+               args.out / "modeles.pt")
     print(f"Terminé : {args.out / 'modeles.pt'}")
 
 
@@ -293,7 +322,7 @@ def main():
     ap.add_argument("--max-steps", type=int, default=MAX_STEPS)
     ap.add_argument("--batch", type=int, default=BATCH)
     ap.add_argument("--log-every", type=int, default=1000)
-    ap.add_argument("--save-every", type=int, default=5000)
+    ap.add_argument("--save-every", type=int, default=10_000)
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     args = ap.parse_args()
     device = torch.device(args.device)
