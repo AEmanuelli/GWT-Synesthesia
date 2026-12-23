@@ -12,7 +12,7 @@ couleur propres à chaque modèle, analogues à une synesthésie [1]. Nous montr
 pas inventées : **le décodeur d'attributs cache la couleur de l'image dans ses sorties**, par deux
 canaux. Le premier est une infime masse de probabilité attribuée aux formes absentes (0,01 à 1 %), qui
 forme un code indépendant de la géométrie. Le second est fait de petits écarts des attributs continus,
-qui ne se lisent qu'avec la géométrie de l'image. **Le GW lit ces codes** : traduire des attributs
+qui ne se lisent qu'avec la géométrie de l'image et ne distinguent guère que deux teintes opposées. **Le GW lit ces codes** : traduire des attributs
 exacts donne un gris ; réinjecter les attributs décodés redonne exactement la couleur restituée par le
 cycle complet ; greffer le seul résidu de forme d'une image sur la géométrie d'une autre transmet la
 teinte du donneur. Dans un modèle, le résidu seul est un code couleur complet : il couvre tout le cercle
@@ -40,7 +40,7 @@ Nous identifions le mécanisme de ce phénomène :
    suffit à la colorer (§ 3.1).
 2. Le décodeur d'attributs cache la couleur de l'image dans ses sorties (§ 3.2).
 3. Le GW lit ce code, par deux canaux : le résidu de forme, transportable d'une image à l'autre, et les
-   écarts des attributs continus, liés à la géométrie (§ 3.3).
+   écarts des attributs continus, liés à la géométrie et limités à peu près à un axe de teintes (§ 3.3).
 4. Le canal de forme se cartographie et s'écrit : une teinte choisie s'obtient en dosant le résidu
    (§ 3.4).
 5. Une formule explique le code : deux primaires à réponse logarithmique, additionnées ; elle
@@ -74,6 +74,14 @@ R̄ = |moyenne de exp(i(h_sortie − h_source))| (1 : transmise ; 0 : sans rappo
 - *Réinjection et greffe* : traduction des attributs que le GW décode d'une image (probabilités de forme
   p, attributs continus ĉ), entiers ou en partie, éventuellement posés sur la géométrie d'une autre
   image de même forme et d'une autre teinte (4 800 images par modèle).
+- *Canal continu* : pour 192 géométries × 25 teintes, l'écart des attributs continus décodés à leurs
+  vraies valeurs est séparé en un biais b, moyen sur les 25 teintes et donc sans couleur, et une partie κ
+  qui dépend de la teinte. κ est ajouté, retiré, dosé, inversé, prédit pour une teinte non vue
+  (harmoniques 1 et 2 de la teinte, ajustées géométrie par géométrie), ou remplacé par des témoins : écart
+  aléatoire de même norme, κ d'autres teintes de la même géométrie, κ d'une autre géométrie. Mesure :
+  T = moyenne de cos(h_sortie − h_source), qui, contrairement à R̄, vaut 0 en moyenne sans lien et ne compte
+  pas comme transmise une teinte décalée. Critères de verdict fixés avant le calcul (différence de T ≥ 0,1
+  et IC à 95 % au-dessus de 0, bootstrap des géométries).
 - *Carte et écriture* : grille de 20 masses (0,01 à 3 %) × 41 répartitions sur 24 géométries ; pour chaque
   teinte cible, (m, w) choisi sur la moitié des géométries et testé sur l'autre moitié.
 
@@ -188,8 +196,12 @@ Pour les greffes, la source est l'image donneuse ; la teinte du receveur n'est p
 - **Les écarts des attributs continus sont un code lié à la géométrie.** Sur leur propre image, ils
   transmettent la couleur, surtout chez Référence (0,51 à 0,61) ; greffés sur une autre géométrie, plus
   rien (≤ 0,03).
-- **Les deux canaux se combinent.** Chez Emphase Cycle-Complet graines 1 et 2, chaque canal seul
-  transmet peu (0,07 à 0,14), les deux ensemble presque tout (0,98–0,99) : le code est conjoint.
+- **Les deux canaux se complètent, chacun lu dans le contexte des autres attributs décodés.** Chez
+  Emphase Cycle-Complet graines 1 et 2, un canal posé sur des attributs exacts transmet peu (0,07 à 0,14).
+  Mais il suffit de garder le biais de décodage b, qui ne contient pas de couleur, pour que le résidu de
+  forme transmette T = 0,73 et 0,80 ; de même, κ transmet 0,71 et 0,61 quand le résidu de forme est
+  remplacé par sa moyenne sur les teintes. Les deux ensemble : 0,98 et 0,99. Aucun des deux canaux n'est
+  donc vide de couleur sans l'autre : c'est le reste des attributs décodés qui manquait.
 - **Les canaux se partagent le cercle des teintes** (figure S10). Chez Référence, de façon semblable
   pour les trois graines, le résidu de forme transmet une bande jaune-orangé (environ 40 à 110°), les
   écarts continus les verts (environ 120 à 170°) et les bleu-violet (environ 240 à 300°) ; le cycle
@@ -210,6 +222,36 @@ des attributs exacts (gris) ; des attributs décodés entiers (la couleur revien
 forme ; des seuls écarts continus ; du résidu de forme d'une autre image (carré en coin : teinte de cette
 image) ; des écarts continus d'une autre image. Le résidu greffé transmet la teinte du donneur (jaune,
 vert, cyan), parfois pâlie ; les écarts continus greffés ne transmettent rien. Référence : figure S11.
+
+**Le canal continu porte un vrai code, mais presque limité à un axe de teintes** (figure 4c). Une perturbation
+de même taille suffirait-elle à colorer la traduction ? Non :
+
+| T (teinte de la source) | κ (écarts réels) | écart aléatoire de même norme | κ d'autres teintes | κ d'une autre géométrie | κ inversé | κ prédit, teinte non vue | cycle complet | cycle complet sans κ |
+|---|---|---|---|---|---|---|---|---|
+| Référence, graines 0 / 1 / 2 | 0,61 / 0,52 / 0,55 | 0,00–0,02 | −0,01–0,00 | 0,06–0,07 | −0,56 / −0,49 / −0,53 | 0,60 / 0,52 / 0,56 | 0,71 / 0,82 / 0,87 | 0,13 / 0,40 / 0,41 |
+| Emphase Cycle-Complet, graines 0 / 1 / 2 | 0,15 / 0,07 / 0,10 | −0,01–0,00 | 0,00–0,01 | 0,03–0,07 | −0,16 / −0,07 / −0,10 | 0,15 / 0,07 / 0,10 | 0,99 / 0,98 / 0,99 | 0,98 / 0,73 / 0,80 |
+
+- *Suffisance.* Chez Référence, κ transmet la teinte et les témoins non ; inversé, il donne une teinte
+  presque opposée. Chez Emphase Cycle-Complet, l'effet de κ seul est faible et ne passe le seuil fixé que
+  pour la graine 0.
+- *Nécessité.* Sans κ, le cycle complet perd une grande part de la teinte chez Référence et une partie chez
+  Emphase Cycle-Complet graines 1 et 2 ; rien chez la graine 0, dont le résidu de forme suffit.
+- *Où.* κ restreint à l'orientation transmet presque autant que κ entier (Référence : 0,50 à 0,58) ;
+  restreint à la position ou à la taille, presque rien (≤ 0,04). Chez Référence, 75 % de sa variance tient à la distance de
+  (cos, sin) au cercle unité, un degré de liberté que des attributs exacts n'utilisent jamais.
+- *Combien de teintes* (analyse exploratoire, faite après avoir vu les résultats). Un canal limité à deux
+  teintes opposées donnerait T = 2/π = 0,64 et 33 % de teintes à ±30° ; Référence atteint 0,52 à 0,61 et 29
+  à 31 %. À géométrie fixée, 64 à 83 % des teintes produites sont à ±30° de l'un de deux pôles opposés
+  (hasard : 33 %). « Écrire » une teinte non vue par ce canal revient donc surtout à choisir le bon côté du
+  cercle, pas une teinte précise.
+
+![Figure 4c](figures/fig4c_canal_continu.png)
+
+**Figure 4c — Le GW lit la partie des écarts continus qui dépend de la teinte.** Transmission T de la teinte
+d'entrée selon ce qui est placé dans les attributs ; t : forme exacte ; p : probabilités de forme décodées ;
+p moyen : les mêmes, moyennées sur les teintes ; c : attributs continus exacts ; b : biais de décodage ; κ : partie
+qui dépend de la teinte. Haut : forme exacte ; bas : cycle complet. Bleu : interventions ; gris : témoins ;
+barres : IC à 95 %. Cinq réglages : figure S16.
 
 ### 3.4 Carte et écriture du canal de forme
 
@@ -332,6 +374,7 @@ primaires dépendent de la géométrie et la formule à primaires communes écho
 | R² de la couleur d'entrée, résidu de forme seul (régression) | 0,24–0,43 | 0,42–0,96 |
 | Résidu de forme seul, réinjecté (R̄) | 0,09–0,37 | 0,13–0,87 |
 | Écarts continus seuls, réinjectés (R̄) | 0,51–0,61 | 0,07–0,18 |
+| Cycle complet privé de la couleur des écarts continus (T) | 0,13–0,41 | 0,73–0,98 |
 | Dépendance de la teinte à la répartition du résidu (écart médian entre extrêmes) | 18–28° (2 instances sur 3) | 65–156° |
 
 Avec une cohérence de cycle dix fois plus forte, la couleur traverse le cycle complet presque intacte,
@@ -352,9 +395,11 @@ lire le canal de forme de ce code, d'où une couleur propre à chaque forme et �
 
 **Deux canaux de nature différente.** Le résidu de forme est un code indépendant de la géométrie, qu'on
 peut cartographier, transporter et écrire. Les écarts des attributs continus forment un code lié à la
-géométrie : ils ne prennent sens qu'avec la position, la taille et l'orientation de l'image. Chez
-Référence, les deux canaux se partagent le cercle des teintes de façon reproductible d'une graine à
-l'autre ; chez Emphase Cycle-Complet, ils se combinent en un code conjoint.
+géométrie : ils ne prennent sens qu'avec la position, la taille et l'orientation de l'image, passent
+surtout par l'orientation et ne distinguent guère que deux teintes opposées. Un seul axe ne peut pas porter
+un cercle de teintes, ce qui expliquerait que les deux canaux se complètent : chez Référence, ils se
+partagent le cercle de façon reproductible d'une graine à l'autre ; chez Emphase Cycle-Complet, le résidu de
+forme porte l'essentiel et les écarts continus le reste.
 
 **Un code perceptif.** Le GW lit ce canal comme un système sensoriel lit une lumière : une réponse
 logarithmique à l'intensité, un mélange de deux primaires pour la teinte, et une teinte qui dérive avec

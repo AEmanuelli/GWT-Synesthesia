@@ -135,6 +135,18 @@ exploratoires ; taille : constance). Aucune teinte n'est partagée par tous les 
 triangles se colorent de l'orange au cyan, les losanges dans tout le cercle. Script :
 `association_recurrence.py`.
 
+![Figure S16](../figures/figS16_canal_continu_cinq_reglages.png)
+
+**Figure S16 — Test causal du canal continu, cinq réglages** (comme la figure 4c). κ transmet la teinte dans
+13 modèles sur 15 selon le critère fixé (exceptions : Emphase Cycle-Complet graines 1 et 2, 0,08 et 0,10,
+sous le seuil ou à sa limite) ; le retirer dégrade le cycle complet dans 14 modèles sur 15 (exception : Emphase
+Cycle-Complet graine 0). Chez Emphase Traduction, toute la transmission passe par ce canal : 0,54 à 0,57 avec
+κ, 0,00 sans ; toutes les teintes produites y sont à ±30° de deux pôles opposés. Chez Emphase Contrastive,
+l'effet existe (0,14 à 0,24) mais les formes restent grises (S de 0,05 à 0,07).
+
+La greffe (`colour_code_transplant.py`) et ce test, faits sur des images différentes, donnent les mêmes R̄ à
+0,02 près dans leurs deux conditions communes (attributs décodés entiers ; écarts continus seuls).
+
 ## Formule : étages et ajustements
 
 Réponse au résidu étage par étage (médiane sur les géométries, les formes et trois répartitions) : gain
@@ -191,12 +203,13 @@ conclusions et ne sont pas présentés dans l'article :
 | S médiane, traduction sans / avec résidu de 1 % | 0,04 / 0,04 | 0,05 / 0,05 | 0,05 / 0,62 |
 | R² de la couleur d'entrée : résidu de forme ; tout ; latent du GW | 0,07 ; 0,59 ; 0,94 | 0,00 ; 0,25 ; 0,29 | 0,40 ; 0,90 ; 0,96 |
 | Transmission en cycle complet R̄ | 0,54 | 0,18 | 0,84 |
+| Cycle complet : entier ; sans la couleur des écarts continus (T) | 0,54–0,57 ; 0,00 | 0,14–0,24 ; 0,00 | 0,79–0,88 ; 0,29–0,47 |
 | Lecture | résidu quasi nul : la couleur fuit par les attributs continus, la traduction reste grise | couleur perdue dès l'espace de travail | comme Référence |
 
 ## Reproduire
 
 Figures 1, 2, 3, 5, S1 à S7 : `python experiments/paper_figures.py` (à partir des données de
 `synesthesia_figure.py`, `shape_noise_sweep.py`, `residual_regression.py`, `saturation_analysis.py`) ;
-figure 1b et S15 : `association_recurrence.py` ; figure 8 : `colour_code_map.py --analyze-only` ; figure 9 : `colour_code_formula.py` ; figures 4, 4b, S10 et S11 : `colour_code_transplant.py` (`--examples` pour 4b et S11) ; figures 6, 7, S12 à S14 : `colour_code_map.py` (`--demo` pour 7 et S14) ; supplément S1 :
+figure 1b et S15 : `association_recurrence.py` ; figure 8 : `colour_code_map.py --analyze-only` ; figure 9 : `colour_code_formula.py` ; figures 4, 4b, S10 et S11 : `colour_code_transplant.py` (`--examples` pour 4b et S11) ; figures 6, 7, S12 à S14 : `colour_code_map.py` (`--demo` pour 7 et S14) ; figures 4c et S16 : `continuous_code_intervention.py` ; supplément S1 :
 `sweep_statistics.py` ; figures S8, S9 et supplément S2 : `saturation_robustness.py`,
 `multiple_testing.py`, `regression_sensitivity.py`, `robustness_statistics.py`.

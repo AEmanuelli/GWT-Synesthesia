@@ -37,13 +37,18 @@ dans resultats.csv et sert à la validation contre `colour_code_transplant.py`. 
 bootstrap des géométries (les 25 teintes d'une géométrie ne sont pas indépendantes).
 Critères fixés avant le calcul, par instance : voir VERDICTS.
 
+Analyse exploratoire, ajoutée après avoir vu les résultats : un canal qui ne distinguerait que deux teintes
+opposées donnerait T = 2/pi = 0,64 et 1/3 de teintes à ±30°. `two_poles` mesure, géométrie par géométrie, si
+les teintes produites se rangent sur un seul axe du cercle ; `radial_share`, quelle part de κ (orientation) est
+dans la distance de (cos, sin) au cercle unité, que des attributs exacts gardent toujours à 1.
+
     python experiments/continuous_code_intervention.py                          # calcul (reprend) + analyse
     python experiments/continuous_code_intervention.py --experiment base_params --max-models 1 --per-shape 4 \\
         --device cpu --out /tmp/essai                                          # essai rapide
     python experiments/continuous_code_intervention.py --analyze-only
 
 Entrées : jeu de test et checkpoints. Sorties : results/publication/canal_continu/ (donnees/, resultats.csv,
-synthese.md, conditions.png, dose.png).
+synthese.md, conditions.png, conditions_article.png, dose.png).
 """
 import argparse
 import ast
@@ -93,10 +98,11 @@ CONDITIONS = {
     "cycle": "cycle complet (p, c + b + κ)",
     "cycle_sans_continus": "cycle sans κ (p, c + b)",
     "cycle_aleatoire": "cycle, κ remplacé (p, c + b + r)",
-    "cycle_sans_forme": "cycle sans résidu de couleur (p̄, c + b + κ)",
+    "cycle_sans_forme": "cycle, résidu sans couleur (p moyen, c + b + κ)",
 }
 # nom -> (condition, témoin, signification si T(condition) - T(témoin) >= seuil et IC à 95 % > 0)
 EFFECT_THRESHOLD = 0.1
+PAPER_CONFIGS = ("base_params", "high_cycles")  # réglages retenus dans l'article
 VERDICTS = {
     "suffisance": ("code", "aleatoire", "κ transmet la teinte, un écart aléatoire de même norme non"),
     "nécessité": ("cycle", "cycle_sans_continus", "sans κ, le cycle complet perd de la teinte"),
@@ -251,6 +257,30 @@ def compute(models, img, data_dir, device, batch_size, seed):
 # ----------------------------------------------------------------------------------------------
 # Analyse
 # ----------------------------------------------------------------------------------------------
+def two_poles(rgb, n_geo, min_coloured=8):
+    """Part des teintes colorées à ±30° de l'un des deux pôles de l'axe de leur géométrie (hasard : 1/3), et R2,
+    concentration de l'angle double (1 : un seul axe). Validation croisée : l'axe et la contribution à R2 de
+    chaque teinte sont évalués sur les autres teintes de la géométrie (sinon l'ajustement gonfle le score)."""
+    h, _, s = hls_arrays(rgb.astype(float))
+    double = np.exp(2j * np.radians(h)).reshape(n_geo, N_HUES)
+    coloured = (s >= S_COLOURED).reshape(n_geo, N_HUES)
+    near, conc = [], []
+    for g in range(n_geo):
+        d = double[g][coloured[g]]
+        if len(d) < min_coloured:
+            continue
+        others = d.sum() - d
+        near.append(np.mean(np.cos(np.angle(d) - np.angle(others)) >= 0.5))  # ±30° sur l'axe : ±60° en angle double
+        conc.append(np.sqrt(max(0.0, np.mean((d * np.conj(others)).real) / (len(d) - 1))))
+    return dict(n=len(near), poles=np.mean(near) if near else np.nan, R2=np.mean(conc) if near else np.nan)
+
+
+def radial_share(kappa, img):
+    """Part de la variance de κ (orientation) dans la direction radiale ; 0,5 si elle est isotrope."""
+    k, c = kappa[:, 3:5].astype(float), img["attributs_vrais"][:, 3:5].astype(float)
+    return ((k * c).sum(1) ** 2).sum() / (k ** 2).sum()  # (cos, sin) vrais : déjà de norme 1
+
+
 def analyze_model(z, img, rng):
     """Mesures par condition et verdicts ; le même tirage de géométries sert à toutes les conditions
     (différences appariées)."""
@@ -279,7 +309,8 @@ def analyze_model(z, img, rng):
         verdicts[name] = dict(diff=diff, lo=lo, hi=hi, oui=bool(diff >= EFFECT_THRESHOLD and lo > 0))
     k, b = z["kappa"], z["biais"]
     size = dict(norme_kappa=np.median(np.linalg.norm(k, axis=1)), norme_biais=np.median(np.linalg.norm(b, axis=1)),
-                **{f"rms_{a}": np.sqrt((k[:, d] ** 2).mean()) for a, d in ATTRIBUTES.items()})
+                **{f"rms_{a}": np.sqrt((k[:, d] ** 2).mean()) for a, d in ATTRIBUTES.items()},
+                radial=radial_share(k, img), poles={c: two_poles(z[f"rgb_{c}"], n_geo) for c in ("code", "cycle")})
     return key, by, verdicts, size
 
 
@@ -308,6 +339,9 @@ def analyze(data_dir, img, out_dir):
         w.writerows(rows)
     write_synthesis(results, img, out_dir / "synthese.md")
     conditions_figure(results, out_dir / "conditions.png")
+    retained = [r for r in results if r[0]["config"] in PAPER_CONFIGS]
+    if retained:
+        conditions_figure(retained, out_dir / "conditions_article.png")
     dose_figure(results, out_dir / "dose.png")
 
 
@@ -350,6 +384,18 @@ def write_synthesis(results, img, out_file):
                 cells.append(txt + (f" ({r['decalage_deg']:.0f}°)" if cond == "code_inverse" else ""))
             table.append(cells)
         L += ["", md_table(["Modèle"] + [CONDITIONS[c] for c in conds], table)]
+    def poles(p):
+        return f"{fr(p['poles'])} ; {fr(p['R2'])} ({p['n']})" if p["n"] else "–"
+
+    L += ["", "## Deux teintes opposées ? (exploratoire)", "",
+          "Part des teintes colorées à ±30° de l'un des deux pôles de l'axe de leur géométrie (hasard : 0,33) ; "
+          "concentration R2 sur cet axe (1 : deux teintes opposées au plus) ; entre parenthèses, nombre de "
+          "géométries ayant au moins 8 traductions colorées. Un canal limité à deux teintes opposées donnerait "
+          "T = 0,64 et 33 % de teintes transmises. Dernière colonne : part de la variance de κ (orientation) dans la "
+          "distance de (cos, sin) au cercle unité (0,50 si isotrope).", "",
+          md_table(["Modèle", CONDITIONS["code"], CONDITIONS["cycle"], "part radiale de κ"],
+                   [[label(key), poles(s["poles"]["code"]), poles(s["poles"]["cycle"]), fr(s["radial"])]
+                    for key, _, _, s in results])]
     L += ["", "## Ampleur des écarts", "",
           "Échelle −1 à 1. Dernière colonne : part des vecteurs dont un attribut sort de [−1, 1] (κ ; aléatoire ; "
           "1,5 κ ; inversé) ; une part plus grande pour l'aléatoire affaiblirait ce témoin.", "",
