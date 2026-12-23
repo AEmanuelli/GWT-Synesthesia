@@ -94,6 +94,17 @@ alors rien transporter, mais un résidu à l'entrée reste tout aussi inhabituel
   abandonnée.
 - *Sans verdict* : R̄ du cycle complet, qui peut rester élevé par les attributs continus.
 
+## Précisions ajoutées avant l'entraînement de D et E (23 décembre 2026)
+
+- Les 20 modèles sont entraînés ensemble par `experiments/train_cycle_arms.py`, et non un par un par
+  `SSD_Train.py`. `experiments/check_train_cycle_arms.py` vérifie que l'initialisation, les pertes et les gradients
+  sont les mêmes. Tous les bras, ×1 et ×10 compris, passent par ce script : ils ne sont pas comparés aux modèles
+  déjà publiés. Graines 10 à 14.
+- Durée : 300 000 pas, comme la Référence, sauf si l'essai annonce plus de 20 h ; une durée plus courte serait
+  alors écrite ici avant le lancement, la même pour tous.
+- Modèle évalué : celui du dernier pas. Mesures sur le jeu 1, par `experiments/cycle_arms_tests.py`, écrit avant
+  l'entraînement.
+
 ## Écarts au protocole
 
 Aucun à ce jour.

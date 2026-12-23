@@ -152,11 +152,15 @@ def association_inputs(img):
 
 
 def compute(exp_name, instance, ckpt, colored, img, name, data_dir, device):
+    if not (data_dir / f"{name}_{exp_name}_{instance}.npz").exists():
+        compute_loaded(load_model(ckpt, colored, device), exp_name, instance, colored, img, name, data_dir, device)
+
+
+def compute_loaded(gw, exp_name, instance, colored, img, name, data_dir, device):
     f = data_dir / f"{name}_{exp_name}_{instance}.npz"
     if f.exists():
         return
     t0 = time.time()
-    gw = load_model(ckpt, colored, device)
     raw = rr.run_model(gw, img["images"], device, 1024)
     logits, c_hat = raw["sorties_decodeur"][:, :3], raw["sorties_decodeur"][:, 3:8]
     t, c = img["forme"].astype(int), img["attributs_vrais"]
