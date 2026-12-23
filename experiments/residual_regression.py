@@ -265,16 +265,17 @@ def _padded(arrays):
     return out, mask
 
 
-def mlp_cross_val_predict(x, targets, shapes, folds, seed, device):
+def mlp_cross_val_predict(x, targets, shapes, folds, seed, device, new=None):
     """Petit perceptron multicouche (2 couches cachées de MLP_HIDDEN unités, ReLU), un réseau par pli, par
     forme cible et par jeu de cibles (vraies couleurs, couleurs mélangées) ; ces réseaux indépendants sont
     entraînés ensemble (produits matriciels par lots). Variables et cibles centrées réduites sur
     l'apprentissage ; AdamW sur des mini-lots de MLP_BATCH exemples ; arrêt précoce sur 15 % de
     l'apprentissage mis de côté (on garde les poids du meilleur point). Renvoie une prédiction hors pli
-    par jeu de cibles."""
+    par jeu de cibles. Avec new = (x_nouveaux, formes_nouvelles), renvoie aussi, par jeu de cibles, la
+    prédiction moyenne des réseaux des plis sur ces entrées, qui ne servent pas à l'apprentissage."""
     rng = np.random.default_rng(seed)
     blocks = {k: [] for k in ("x_fit", "y_fit", "x_val", "y_val", "x_test")}
-    tasks, target_stats = [], []
+    tasks, target_stats, input_stats = [], [], []
     for j, y in enumerate(targets):
         for train, held_out in fold_tasks(shapes, folds):
             train = rng.permutation(train)
@@ -285,6 +286,7 @@ def mlp_cross_val_predict(x, targets, shapes, folds, seed, device):
             sx[sx < 1e-12], sy[sy < 1e-12] = 1.0, 1.0
             tasks.append((j, held_out))
             target_stats.append((my, sy))
+            input_stats.append((mx, sx))
             for key, idx in (("fit", fit), ("val", val), ("test", held_out)):
                 blocks[f"x_{key}"].append((x[idx] - mx) / sx)
                 if key != "test":
@@ -334,7 +336,19 @@ def mlp_cross_val_predict(x, targets, shapes, folds, seed, device):
     for i, (j, held_out) in enumerate(tasks):
         my, sy = target_stats[i]
         preds[j][held_out] = out[i, :len(held_out)] * sy + my
-    return preds
+    if new is None:
+        return preds
+    x_new, shapes_new = new
+    new_preds = [np.zeros((len(x_new), q)) for _ in targets]
+    task_shapes = [int(shapes[held_out[0]]) for _, held_out in tasks]
+    rows_new = [np.where(shapes_new == s)[0] for s in task_shapes]
+    values, _ = _padded([(x_new[idx] - mx) / sx for idx, (mx, sx) in zip(rows_new, input_stats)])
+    with torch.no_grad():
+        out = forward(torch.from_numpy(values).to(device), best).cpu().numpy().astype(np.float64)
+    for i, (j, _) in enumerate(tasks):
+        my, sy = target_stats[i]
+        new_preds[j][rows_new[i]] += (out[i, :len(rows_new[i])] * sy + my) / len(folds)
+    return preds, new_preds
 
 
 def scores(y, pred):
